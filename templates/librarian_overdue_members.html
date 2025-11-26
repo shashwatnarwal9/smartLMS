@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Overdue Members - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Members with Overdue Books</h2>
+    <a href="{{ url_for('librarian_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+</div>
+
+{% if overdue_members %}
+<div class="books-table">
+    <table>
+        <thead>
+            <tr>
+                <th>Member Name</th>
+                <th>Member ID</th>
+                <th>Email</th>
+                <th>Overdue Books</th>
+                <th>Total Fine</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for member in overdue_members %}
+            <tr>
+                <td>{{ member.user_name }}</td>
+                <td>{{ member.user_id }}</td>
+                <td>{{ member.user_email }}</td>
+                <td><span class="badge badge-danger">{{ member.overdue_count }}</span></td>
+                <td><strong>${{ "%.2f"|format(member.total_fine) }}</strong></td>
+                <td>
+                    <button class="btn btn-info btn-sm" onclick="showDetails('{{ member.user_id }}')">View Details</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Details Modal -->
+<div id="detailsModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h3>Overdue Details</h3>
+        <div id="modalBody"></div>
+    </div>
+</div>
+
+<script>
+const memberData = {
+    {% for member in overdue_members %}
+    '{{ member.user_id }}': {
+        name: '{{ member.user_name }}',
+        id: '{{ member.user_id }}',
+        email: '{{ member.user_email }}',
+        overdueCount: {{ member.overdue_count }},
+        totalFine: {{ member.total_fine }},
+        books: [
+            {% for book_item in member.overdue_books %}
+            {
+                title: '{{ book_item.book.title }}',
+                author: '{{ book_item.book.author }}',
+                daysOverdue: {{ book_item.days_overdue }},
+                fine: {{ book_item.fine }}
+            }{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ]
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+};
+
+function showDetails(userId) {
+    const member = memberData[userId];
+    if (!member) return;
+    
+    let html = `<h4>${member.name} (${member.id})</h4>`;
+    html += `<p><strong>Email:</strong> ${member.email}</p>`;
+    html += `<p><strong>Total Overdue Books:</strong> ${member.overdueCount}</p>`;
+    html += `<p><strong>Total Fine:</strong> $${member.totalFine.toFixed(2)}</p>`;
+    html += `<h5>Overdue Books:</h5><ul>`;
+    
+    member.books.forEach(book => {
+        html += `<li><strong>${book.title}</strong> by ${book.author}<br>`;
+        html += `Days Overdue: ${book.daysOverdue} | Fine: $${book.fine.toFixed(2)}</li>`;
+    });
+    
+    html += `</ul>`;
+    document.getElementById('modalBody').innerHTML = html;
+    document.getElementById('detailsModal').style.display = 'block';
+}
+
+function closeModal() {
+    document.getElementById('detailsModal').style.display = 'none';
+}
+
+window.onclick = function(event) {
+    const modal = document.getElementById('detailsModal');
+    if (event.target == modal) {
+        modal.style.display = 'none';
+    }
+}
+</script>
+{% else %}
+<div class="no-results">
+    <div style="text-align: center; padding: 4rem 2rem;">
+        <div style="font-size: 4rem; margin-bottom: 1rem;">✅</div>
+        <h3 style="color: var(--success); margin-bottom: 0.5rem;">Great News!</h3>
+        <p style="font-size: 1.25rem; color: var(--gray);">No members with overdue books at this time.</p>
+        <p style="color: var(--gray); margin-top: 0.5rem;">All books are being returned on time! 🎉</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+

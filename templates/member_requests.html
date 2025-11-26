@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}My Requests - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>My Book Requests</h2>
+    <a href="{{ url_for('member_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+</div>
+
+{% if requests %}
+<div class="books-table">
+    <table>
+        <thead>
+            <tr>
+                <th>Book Title</th>
+                <th>Author</th>
+                <th>Request Date</th>
+                <th>Status</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in requests %}
+            <tr>
+                <td>{{ item.book.title }}</td>
+                <td>{{ item.book.author }}</td>
+                <td>{{ item.request.request_date[:10] }}</td>
+                <td>
+                    {% if item.request.status == 'Pending' %}
+                    <span class="badge badge-info">Pending</span>
+                    {% elif item.request.status == 'Approved' %}
+                    <span class="badge badge-success">Approved</span>
+                    {% elif item.request.status == 'Completed' %}
+                    <span class="badge badge-success">Completed</span>
+                    {% elif item.request.status == 'Rejected' %}
+                    <span class="badge badge-danger">Rejected</span>
+                    {% else %}
+                    <span class="badge">{{ item.request.status }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if item.request.status == 'Rejected' and item.request.rejection_reason %}
+                    <small>Reason: {{ item.request.rejection_reason }}</small>
+                    {% elif item.request.status == 'Approved' or item.request.status == 'Completed' %}
+                    <small>Approved on: {{ item.request.approval_date[:10] if item.request.approval_date else 'N/A' }}</small>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="no-results">
+    <p>You don't have any book requests yet.</p>
+    <a href="{{ url_for('member_books') }}" class="btn btn-primary">Browse Books</a>
+</div>
+{% endif %}
+{% endblock %}
+

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Recommendations - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Book Recommendations</h2>
+    <a href="{{ url_for('member_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+</div>
+
+<div class="recommendations-hero">
+    <h2>✨ Personalized Recommendations</h2>
+    <p>Discover books tailored just for you</p>
+</div>
+
+<div class="strategy-selector-modern">
+    <h3>🎯 Choose Recommendation Strategy</h3>
+    <div class="strategy-buttons-modern">
+        <a href="{{ url_for('member_recommendations', strategy='hybrid') }}" 
+           class="strategy-btn {% if strategy == 'hybrid' %}strategy-active{% endif %}">
+            <span class="strategy-icon">🎯</span>
+            <div>
+                <div class="strategy-name">Hybrid</div>
+                <div class="strategy-desc">Best overall matches</div>
+            </div>
+        </a>
+        <a href="{{ url_for('member_recommendations', strategy='popularity') }}" 
+           class="strategy-btn {% if strategy == 'popularity' %}strategy-active{% endif %}">
+            <span class="strategy-icon">🔥</span>
+            <div>
+                <div class="strategy-name">Popularity</div>
+                <div class="strategy-desc">Trending books</div>
+            </div>
+        </a>
+        <a href="{{ url_for('member_recommendations', strategy='genre') }}" 
+           class="strategy-btn {% if strategy == 'genre' %}strategy-active{% endif %}">
+            <span class="strategy-icon">📚</span>
+            <div>
+                <div class="strategy-name">Genre-Based</div>
+                <div class="strategy-desc">Your favorite genres</div>
+            </div>
+        </a>
+        <a href="{{ url_for('member_recommendations', strategy='recent') }}" 
+           class="strategy-btn {% if strategy == 'recent' %}strategy-active{% endif %}">
+            <span class="strategy-icon">🆕</span>
+            <div>
+                <div class="strategy-name">Recent</div>
+                <div class="strategy-desc">Newly added books</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+{% if recommendations %}
+<div class="recommendations-count">
+    <span>✨ Found <strong>{{ recommendations|length }}</strong> personalized recommendation{{ 's' if recommendations|length != 1 else '' }}</span>
+</div>
+
+<div class="recommendations-grid">
+    {% for book in recommendations %}
+    <div class="recommendation-card">
+        <div class="recommendation-rank">#{{ loop.index }}</div>
+        <div class="recommendation-cover">
+            <span class="recommendation-cover-icon">📖</span>
+        </div>
+        <div class="recommendation-content">
+            <h3 class="recommendation-title">{{ book.title }}</h3>
+            <p class="recommendation-author">by {{ book.author }}</p>
+            
+            <div class="recommendation-badges">
+                <span class="recommendation-badge genre-badge">{{ book.genre or 'N/A' }}</span>
+                {% if book.rating > 0 %}
+                <span class="recommendation-badge rating-badge">
+                    ⭐ {{ "%.1f"|format(book.rating) }}
+                </span>
+                {% endif %}
+                {% if book.borrow_count > 10 %}
+                <span class="recommendation-badge popular-badge">🔥 Popular</span>
+                {% endif %}
+            </div>
+            
+            {% if book.description %}
+            <p class="recommendation-description">{{ book.description[:80] }}{% if book.description|length > 80 %}...{% endif %}</p>
+            {% endif %}
+            
+            <div class="recommendation-actions">
+                {% if book.is_available() %}
+                <form method="POST" action="{{ url_for('member_request_book', book_id=book.book_id) }}" 
+                      onsubmit="return confirm('Request {{ book.title }}?');" style="flex: 1;">
+                    <button type="submit" class="btn btn-success btn-block">
+                        <span>📥</span> Request Now
+                    </button>
+                </form>
+                {% else %}
+                <button class="btn btn-disabled btn-block" disabled>
+                    <span>🔒</span> Not Available
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="no-results-enhanced">
+    <div class="no-results-icon">✨</div>
+    <h3>No recommendations yet</h3>
+    <p>Start borrowing books to get personalized recommendations!</p>
+    <a href="{{ url_for('member_books') }}" class="btn btn-primary">Browse Books</a>
+</div>
+{% endif %}
+{% endblock %}

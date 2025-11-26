@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Requests - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Manage Book Requests</h2>
+    <div>
+        <a href="{{ url_for('librarian_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+</div>
+
+<div class="filter-section" style="margin-bottom: 2rem; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(20px); padding: 1.5rem; border-radius: 16px; box-shadow: var(--shadow-md);">
+    <h4 style="margin-bottom: 1rem; color: var(--primary); font-weight: 600;">Filter by Status:</h4>
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <a href="{{ url_for('librarian_requests', status='All') }}" 
+           class="btn {% if status_filter == 'All' %}btn-primary{% else %}btn-secondary{% endif %}">
+           📋 All Requests
+        </a>
+        <a href="{{ url_for('librarian_requests', status='Pending') }}" 
+           class="btn {% if status_filter == 'Pending' %}btn-primary{% else %}btn-secondary{% endif %}">
+           ⏳ Pending
+        </a>
+        <a href="{{ url_for('librarian_requests', status='Approved') }}" 
+           class="btn {% if status_filter == 'Approved' %}btn-primary{% else %}btn-secondary{% endif %}">
+           ✅ Approved
+        </a>
+        <a href="{{ url_for('librarian_requests', status='Rejected') }}" 
+           class="btn {% if status_filter == 'Rejected' %}btn-primary{% else %}btn-secondary{% endif %}">
+           ❌ Rejected
+        </a>
+    </div>
+</div>
+
+{% if requests %}
+<div class="books-table">
+    <table>
+        <thead>
+            <tr>
+                <th>Request ID</th>
+                <th>Book</th>
+                <th>Member</th>
+                <th>Request Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in requests %}
+            <tr>
+                <td>{{ item.request.request_id }}</td>
+                <td>
+                    <strong>{{ item.book.title }}</strong><br>
+                    <small>by {{ item.book.author }}</small>
+                </td>
+                <td>
+                    {{ item.user.name }}<br>
+                    <small>({{ item.user.user_id }})</small>
+                </td>
+                <td>{{ item.request.request_date[:10] }}</td>
+                <td>
+                    {% if item.request.status == 'Pending' %}
+                    <span class="badge badge-info">Pending</span>
+                    {% elif item.request.status == 'Approved' %}
+                    <span class="badge badge-success">Approved</span>
+                    {% elif item.request.status == 'Completed' %}
+                    <span class="badge badge-success">Completed</span>
+                    {% elif item.request.status == 'Rejected' %}
+                    <span class="badge badge-danger">Rejected</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        {% if item.request.status == 'Pending' %}
+                        <form method="POST" action="{{ url_for('librarian_approve_request', request_id=item.request.request_id) }}" 
+                              style="display:inline;" onsubmit="return confirm('Approve this request?');">
+                            <button type="submit" class="btn btn-success btn-sm">✅ Approve</button>
+                        </form>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="showRejectModal('{{ item.request.request_id }}')">❌ Reject</button>
+                        {% elif item.request.status == 'Rejected' and item.request.rejection_reason %}
+                        <div style="padding: 0.5rem; background: #fee2e2; border-radius: 8px; border-left: 3px solid var(--danger);">
+                            <small><strong>Reason:</strong> {{ item.request.rejection_reason }}</small>
+                        </div>
+                        {% elif item.request.status == 'Approved' or item.request.status == 'Completed' %}
+                        <span class="badge badge-success">✅ Approved</span>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Reject Modal -->
+<div id="rejectModal" class="modal" style="display:none;">
+    <div class="modal-content" style="max-width: 500px;">
+        <span class="close" onclick="closeRejectModal()" style="float: right; font-size: 28px; font-weight: bold; cursor: pointer; color: #aaa;">&times;</span>
+        <h3 style="color: var(--danger); margin-bottom: 1.5rem;">❌ Reject Request</h3>
+        <form id="rejectForm" method="POST">
+            <div class="form-group">
+                <label for="reject_reason">Reason (Optional):</label>
+                <textarea id="reject_reason" name="reason" rows="4" placeholder="Enter reason for rejection..."></textarea>
+            </div>
+            <div style="display:flex; gap:1rem; margin-top: 1.5rem;">
+                <button type="submit" class="btn btn-danger">Confirm Reject</button>
+                <button type="button" class="btn btn-secondary" onclick="closeRejectModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let currentRequestId = '';
+function showRejectModal(requestId) {
+    currentRequestId = requestId;
+    document.getElementById('rejectForm').action = '/librarian/reject-request/' + requestId;
+    document.getElementById('rejectModal').style.display = 'block';
+}
+function closeRejectModal() {
+    document.getElementById('rejectModal').style.display = 'none';
+    document.getElementById('reject_reason').value = '';
+}
+</script>
+{% else %}
+<div class="no-results">
+    <p>No requests found with status: {{ status_filter }}</p>
+</div>
+{% endif %}
+{% endblock %}
+

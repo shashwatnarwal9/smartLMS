@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>My Notifications</h2>
+    <a href="{{ url_for('member_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+</div>
+
+{% if notifications %}
+<div class="notifications-container">
+    {% for notif in notifications %}
+    <div class="notification-card notification-{{ notif.type|lower }}">
+        <div class="notification-header">
+            <span class="notification-type">{{ notif.type }}</span>
+            <span class="notification-time">
+                {{ notif.timestamp[:16] if notif.timestamp else 'N/A' }}
+            </span>
+        </div>
+        <div class="notification-message">{{ notif.message }}</div>
+        {% if notif.category %}
+        <div class="notification-category">Category: {{ notif.category }}</div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="no-results">
+    <p>You don't have any notifications.</p>
+</div>
+{% endif %}
+{% endblock %}
+

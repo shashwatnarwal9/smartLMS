@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}All Books - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>All Books ({{ books|length }} total)</h2>
+    <div>
+        <a href="{{ url_for('librarian_book_management') }}" class="btn btn-primary">Add New Book</a>
+        <a href="{{ url_for('librarian_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+</div>
+
+{% if books %}
+<div class="books-table">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Genre</th>
+                <th>Available</th>
+                <th>Total</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for book in books %}
+            <tr>
+                <td>{{ book.book_id }}</td>
+                <td>{{ book.title }}</td>
+                <td>{{ book.author }}</td>
+                <td>{{ book.genre }}</td>
+                <td>{{ book.available_copies }}</td>
+                <td>{{ book.total_copies }}</td>
+                <td>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        {% if book.pdf_path %}
+                        <a href="{{ url_for('download_pdf', book_id=book.book_id) }}" class="btn btn-info btn-sm" target="_blank">📄 View PDF</a>
+                        <form method="POST" action="{{ url_for('librarian_upload_pdf', book_id=book.book_id) }}" 
+                              enctype="multipart/form-data" style="display:inline;" id="replace_pdf_form_{{ book.book_id }}">
+                            <input type="file" name="pdf_file" accept=".pdf" required 
+                                   onchange="handlePdfUpload('{{ book.book_id }}', this)" style="display:none;" id="pdf_replace_{{ book.book_id }}">
+                            <button type="button" class="btn btn-secondary btn-sm" 
+                                    onclick="document.getElementById('pdf_replace_{{ book.book_id }}').click()">🔄 Replace PDF</button>
+                        </form>
+                        {% else %}
+                        <form method="POST" action="{{ url_for('librarian_upload_pdf', book_id=book.book_id) }}" 
+                              enctype="multipart/form-data" style="display:inline;" id="upload_pdf_form_{{ book.book_id }}">
+                            <input type="file" name="pdf_file" accept=".pdf" required 
+                                   onchange="handlePdfUpload('{{ book.book_id }}', this)" style="display:none;" id="pdf_{{ book.book_id }}">
+                            <button type="button" class="btn btn-secondary btn-sm" 
+                                    onclick="document.getElementById('pdf_{{ book.book_id }}').click()">📤 Upload PDF</button>
+                        </form>
+                        {% endif %}
+                        <form method="POST" action="{{ url_for('librarian_delete_book', book_id=book.book_id) }}" 
+                              onsubmit="return confirm('Delete {{ book.title }}?');" style="display:inline;">
+                            <button type="submit" class="btn btn-danger btn-sm">🗑️ Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="no-results">
+    <p>No books found in the database.</p>
+    <a href="{{ url_for('librarian_book_management') }}" class="btn btn-primary">Add First Book</a>
+</div>
+{% endif %}
+
+<script>
+function handlePdfUpload(bookId, fileInput) {
+    if (!fileInput.files || fileInput.files.length === 0) {
+        return;
+    }
+    
+    const file = fileInput.files[0];
+    const maxSize = 16 * 1024 * 1024; // 16MB
+    
+    if (file.size > maxSize) {
+        alert('File size exceeds 16MB limit. Please choose a smaller file.');
+        fileInput.value = '';
+        return;
+    }
+    
+    if (file.type !== 'application/pdf') {
+        alert('Please select a PDF file.');
+        fileInput.value = '';
+        return;
+    }
+    
+    // Show loading message
+    const button = fileInput.closest('form').querySelector('button[type="button"]');
+    const originalText = button.innerHTML;
+    button.innerHTML = '⏳ Uploading...';
+    button.disabled = true;
+    
+    // Submit the form
+    const form = fileInput.closest('form');
+    form.submit();
+}
+</script>
+{% endblock %}
+

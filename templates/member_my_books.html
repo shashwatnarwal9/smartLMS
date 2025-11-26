@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}My Books - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>My Borrowed Books</h2>
+    <a href="{{ url_for('member_dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+</div>
+
+{% if borrowed_books %}
+<div class="books-table">
+    <table>
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Issue Date</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in borrowed_books %}
+            <tr class="{% if item.is_overdue %}row-overdue{% endif %}">
+                <td>{{ item.book.title }}</td>
+                <td>{{ item.book.author }}</td>
+                <td>{{ item.transaction.transaction_date[:10] }}</td>
+                <td>{{ item.due_date.strftime('%Y-%m-%d') }}</td>
+                <td>
+                    {% if item.is_overdue %}
+                    <span class="badge badge-danger">Overdue</span>
+                    {% else %}
+                    <span class="badge badge-success">Active</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <form method="POST" action="{{ url_for('member_return_book', book_id=item.book.book_id) }}" 
+                          onsubmit="return confirm('Return {{ item.book.title }}?');" style="display:inline;">
+                        <button type="submit" class="btn btn-warning btn-sm">Return</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="no-results">
+    <p>You don't have any borrowed books currently.</p>
+    <a href="{{ url_for('member_books') }}" class="btn btn-primary">Browse Books</a>
+</div>
+{% endif %}
+{% endblock %}
+

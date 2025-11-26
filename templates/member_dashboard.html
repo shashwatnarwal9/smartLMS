@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}Member Dashboard - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="welcome-hero">
+        <h2>Welcome back, {{ user.name }}! 👋</h2>
+        <p class="welcome-subtitle">Continue your reading journey</p>
+    </div>
+    
+    <!-- Quick Stats Cards -->
+    {% if stats %}
+    <div class="quick-stats-section">
+        <div class="quick-stat-card stat-primary">
+            <div class="stat-icon">📚</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.currently_borrowed_count or 0 }}</div>
+                <div class="stat-label">Currently Reading</div>
+            </div>
+        </div>
+        <div class="quick-stat-card stat-success">
+            <div class="stat-icon">✅</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.total_books_issued or 0 }}</div>
+                <div class="stat-label">Books Read</div>
+            </div>
+        </div>
+        <div class="quick-stat-card stat-info">
+            <div class="stat-icon">🔥</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.on_time_returns or 0 }}</div>
+                <div class="stat-label">On-Time Returns</div>
+            </div>
+        </div>
+        <div class="quick-stat-card stat-warning">
+            <div class="stat-icon">⏰</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.overdue_count or 0 }}</div>
+                <div class="stat-label">Overdue</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Reading Progress Section -->
+    <div class="section-modern">
+        <div class="section-header">
+            <h3>📈 Your Reading Progress</h3>
+        </div>
+        <div class="progress-cards">
+            <div class="progress-card">
+                <div class="progress-header">
+                    <span class="progress-icon">🎯</span>
+                    <div>
+                        <div class="progress-title">Reading Goal</div>
+                        <div class="progress-subtitle">This Month</div>
+                    </div>
+                </div>
+                <div class="progress-bar-container">
+                    {% set goal = 10 %}
+                    {% set current = stats.total_books_issued or 0 %}
+                    {% set percentage = (current / goal * 100) if goal > 0 else 0 %}
+                    {% set percentage = 100 if percentage > 100 else percentage %}
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ percentage }}%"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span>{{ current }} / {{ goal }} books</span>
+                        <span class="progress-percentage">{{ "%.0f"|format(percentage) }}%</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="progress-card">
+                <div class="progress-header">
+                    <span class="progress-icon">⭐</span>
+                    <div>
+                        <div class="progress-title">Reading Streak</div>
+                        <div class="progress-subtitle">Consecutive Days</div>
+                    </div>
+                </div>
+                <div class="streak-display">
+                    <div class="streak-number">{{ stats.on_time_returns or 0 }}</div>
+                    <div class="streak-label">days active</div>
+                </div>
+            </div>
+            
+            <div class="progress-card">
+                <div class="progress-header">
+                    <span class="progress-icon">📊</span>
+                    <div>
+                        <div class="progress-title">Completion Rate</div>
+                        <div class="progress-subtitle">Books Finished</div>
+                    </div>
+                </div>
+                <div class="completion-display">
+                    {% set total = stats.total_books_issued or 0 %}
+                    {% set returned = stats.total_returns or 0 %}
+                    {% set completion = (returned / total * 100) if total > 0 else 0 %}
+                    <div class="completion-circle">
+                        <svg width="100" height="100" class="completion-svg">
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#e2e8f0" stroke-width="8"/>
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#667eea" stroke-width="8"
+                                    stroke-dasharray="{{ completion * 2.51 }}" stroke-dashoffset="{{ 251 - (completion * 2.51) }}"
+                                    stroke-linecap="round" transform="rotate(-90 50 50)"/>
+                        </svg>
+                        <div class="completion-text">
+                            <span class="completion-value">{{ "%.0f"|format(completion) }}%</span>
+                            <span class="completion-label">{{ returned }}/{{ total }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Notifications Panel -->
+    {% if notifications %}
+    <div class="notifications-panel-modern">
+        <div class="notifications-header">
+            <h3>🔔 Recent Notifications</h3>
+            <span class="notification-count">{{ notifications|length }}</span>
+        </div>
+        <div class="notifications-list">
+            {% for notif in notifications[:3] %}
+            <div class="notification-item-modern notification-{{ notif.type|lower }}">
+                <div class="notification-icon">
+                    {% if notif.type == 'Overdue' %}⚠️
+                    {% elif notif.type == 'Reminder' %}⏰
+                    {% elif notif.type == 'Available' %}✅
+                    {% else %}📢{% endif %}
+                </div>
+                <div class="notification-content">
+                    <div class="notification-title">{{ notif.type }}</div>
+                    <div class="notification-message">{{ notif.message }}</div>
+                    <div class="notification-time">{{ notif.timestamp[:16] if notif.timestamp else '' }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% if notifications|length > 3 %}
+        <a href="{{ url_for('member_notifications') }}" class="btn btn-primary btn-sm btn-block">View All ({{ notifications|length }})</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    <!-- Recently Viewed Books -->
+    {% if recently_viewed %}
+    <div class="section-modern">
+        <div class="section-header">
+            <h3>📖 Recently Viewed</h3>
+            <a href="{{ url_for('member_books') }}" class="view-all-link">View All →</a>
+        </div>
+        <div class="books-carousel">
+            {% for book in recently_viewed %}
+            <div class="book-card-mini">
+                <div class="book-card-mini-header">
+                    <h4>{{ book.title }}</h4>
+                    <span class="badge badge-{{ 'success' if book.is_available() else 'danger' }} badge-sm">
+                        {{ 'Available' if book.is_available() else 'Unavailable' }}
+                    </span>
+                </div>
+                <p class="book-card-mini-author">{{ book.author }}</p>
+                <p class="book-card-mini-genre">{{ book.genre }}</p>
+                <a href="{{ url_for('member_books') }}?search={{ book.title }}" class="btn btn-primary btn-sm btn-block">View Details</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Badges Section -->
+    {% if badges %}
+    <div class="section-modern">
+        <div class="section-header">
+            <h3>🏆 Your Achievements</h3>
+        </div>
+        <div class="badges-grid-modern">
+            {% for badge in badges %}
+            <div class="badge-card-modern">
+                <div class="badge-icon-large">{{ badge.icon }}</div>
+                <div class="badge-name-modern">{{ badge.name }}</div>
+                <div class="badge-description-modern">{{ badge.description }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Favorite Genres -->
+    {% if stats and stats.favorite_genres %}
+    <div class="section-modern">
+        <div class="section-header">
+            <h3>❤️ Your Favorite Genres</h3>
+        </div>
+        <div class="genres-list-modern">
+            {% for genre in stats.favorite_genres %}
+            <a href="{{ url_for('member_books') }}?search={{ genre }}" class="genre-badge-modern">
+                <span class="genre-icon">{{ '📚' if 'fiction' in genre.lower() else '🔬' if 'science' in genre.lower() else '💻' if 'programming' in genre.lower() or 'computer' in genre.lower() else '📖' }}</span>
+                <span>{{ genre }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Currently Borrowed Books -->
+    {% if stats and stats.currently_borrowed_books %}
+    <div class="section-modern">
+        <div class="section-header">
+            <h3>📚 Currently Reading</h3>
+            <a href="{{ url_for('member_my_books') }}" class="view-all-link">Manage All →</a>
+        </div>
+        <div class="borrowed-books-grid">
+            {% for item in stats.currently_borrowed_books %}
+            <div class="borrowed-book-card {% if item.is_overdue %}overdue-card{% endif %}">
+                <div class="borrowed-book-header">
+                    <h4>{{ item.book.title }}</h4>
+                    {% if item.is_overdue %}
+                    <span class="badge badge-danger">⚠️ Overdue</span>
+                    {% else %}
+                    <span class="badge badge-success">On Time</span>
+                    {% endif %}
+                </div>
+                <p class="borrowed-book-author">{{ item.book.author }}</p>
+                <div class="borrowed-book-due">
+                    <strong>Due Date:</strong> {{ item.due_date.strftime('%B %d, %Y') if item.due_date else 'N/A' }}
+                </div>
+                {% if item.is_overdue %}
+                <div class="borrowed-book-warning">
+                    ⚠️ {{ item.days_overdue }} days overdue
+                </div>
+                {% else %}
+                <div class="borrowed-book-remaining">
+                    ⏰ {{ item.days_remaining }} days remaining
+                </div>
+                {% endif %}
+                <a href="{{ url_for('member_my_books') }}" class="btn btn-primary btn-sm btn-block">Manage</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Quick Actions -->
+    <div class="section-modern">
+        <div class="section-header">
+            <h3>⚡ Quick Actions</h3>
+        </div>
+        <div class="dashboard-cards-modern">
+            <a href="{{ url_for('member_books') }}" class="action-card">
+                <div class="action-icon">🔍</div>
+                <h4>Browse Books</h4>
+                <p>Search and explore our collection</p>
+                <span class="action-arrow">→</span>
+            </a>
+            
+            <a href="{{ url_for('member_my_books') }}" class="action-card">
+                <div class="action-icon">📖</div>
+                <h4>My Books</h4>
+                <p>Manage your borrowed books</p>
+                <span class="action-arrow">→</span>
+            </a>
+            
+            <a href="{{ url_for('member_recommendations') }}" class="action-card">
+                <div class="action-icon">✨</div>
+                <h4>Recommendations</h4>
+                <p>AI-powered book suggestions</p>
+                <span class="action-arrow">→</span>
+            </a>
+            
+            <a href="{{ url_for('member_my_requests') }}" class="action-card">
+                <div class="action-icon">📋</div>
+                <h4>My Requests</h4>
+                <p>Track your book requests</p>
+                <span class="action-arrow">→</span>
+            </a>
+            
+            <a href="{{ url_for('member_notifications') }}" class="action-card">
+                <div class="action-icon">🔔</div>
+                <h4>Notifications</h4>
+                <p>View all notifications</p>
+                <span class="action-arrow">→</span>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

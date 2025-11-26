@@ -1,0 +1,6 @@
+# Web Application Requirements
+Flask>=2.3.0
+
+# Note: All other dependencies are from the standard library
+# The same database and business logic from the desktop app is used
+
