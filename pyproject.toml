@@ -96,7 +96,10 @@ ignore = [
 convention = "google"
 
 [tool.ruff.format]
-line-ending = "lf"
+# "auto" keeps each file's existing endings: git normalises to LF in the
+# repository while Windows checkouts stay CRLF, and pinning "lf" here made
+# `ruff format --check` fail on Windows for every file.
+line-ending = "auto"
 
 [tool.mypy]
 python_version = "3.10"
