@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}My requests - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>My book requests</h2>
+    <a href="{{ url_for('member.dashboard') }}" class="btn btn-secondary">Back to dashboard</a>
+</div>
+
+{% if requests %}
+<div class="books-table">
+    <table>
+        <thead>
+            <tr><th>Book</th><th>Requested</th><th>Status</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+            {% for req, book in requests %}
+            <tr>
+                <td>{{ book.title if book else req.book_id }}</td>
+                <td>{{ req.requested_at.strftime('%d %b %Y') }}</td>
+                <td>
+                    {% if req.status.value == 'Pending' %}<span class="badge badge-warning">Pending</span>
+                    {% elif req.status.value == 'Completed' %}<span class="badge badge-success">Issued</span>
+                    {% elif req.status.value == 'Rejected' %}<span class="badge badge-danger">Rejected</span>
+                    {% else %}<span class="badge badge-info">{{ req.status }}</span>{% endif %}
+                </td>
+                <td>{{ req.rejection_reason or '—' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="no-results">
+    <p>You have not requested any books yet.</p>
+    <a href="{{ url_for('member.books') }}" class="btn btn-primary">Browse books</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Issue / return - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>🔄 Issue / return</h2>
+    <a href="{{ url_for('librarian.dashboard') }}" class="btn btn-secondary">Back to dashboard</a>
+</div>
+
+<div class="card">
+    <form method="POST" action="{{ url_for('librarian.issue_return') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+            <label for="book_id">Book ID</label>
+            <input type="text" id="book_id" name="book_id" required placeholder="B001">
+        </div>
+        <div class="form-group">
+            <label for="member_id">Member ID</label>
+            <input type="text" id="member_id" name="member_id" required placeholder="member1">
+        </div>
+        <button type="submit" name="action" value="issue" class="btn btn-primary">📤 Issue</button>
+        <button type="submit" name="action" value="return" class="btn btn-warning">📥 Return</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ theme_name }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Library Management System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        :root {
+            --bg-primary: {{ theme.bg_primary }};
+            --bg-secondary: {{ theme.bg_secondary }};
+            --bg-card: {{ theme.bg_card }};
+            --fg-primary: {{ theme.fg_primary }};
+            --fg-secondary: {{ theme.fg_secondary }};
+            --accent: {{ theme.accent }};
+            --success: {{ theme.success }};
+            --warning: {{ theme.warning }};
+            --error: {{ theme.error }};
+            --border: {{ theme.border }};
+            --header-bg: {{ theme.header_bg }};
+            --header-fg: {{ theme.header_fg }};
+            --button-bg: {{ theme.button_bg }};
+            --button-fg: {{ theme.button_fg }};
+        }
+        body { background: var(--bg-primary); color: var(--fg-primary); }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1 class="nav-title">📚 Smart LMS</h1>
+            {% if current_user %}
+            <div class="nav-user">
+                <span>👋 {{ current_user.name }}</span>
+                <form method="POST" action="{{ url_for('public.toggle_theme') }}" style="display:inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-secondary btn-sm" title="Toggle theme">🌓 Theme</button>
+                </form>
+                <a href="{{ url_for('public.change_password') }}" class="btn btn-secondary btn-sm">🔑 Password</a>
+                <a href="{{ url_for('public.logout') }}" class="btn btn-danger btn-sm">🚪 Logout</a>
+            </div>
+            {% endif %}
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <footer class="footer">
+        <p>Smart Library Management System</p>
+    </footer>
+</body>
+</html>

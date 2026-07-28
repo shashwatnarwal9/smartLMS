@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Requests - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>✅ Book requests</h2>
+    <a href="{{ url_for('librarian.dashboard') }}" class="btn btn-secondary">Back to dashboard</a>
+</div>
+
+<div class="quick-filters">
+    <span class="filter-label">Show:</span>
+    {% for option in ['Pending', 'Completed', 'Rejected', 'All'] %}
+    <a href="{{ url_for('librarian.requests_queue', status=option) }}"
+       class="filter-chip {% if option == status_filter %}filter-chip-clear{% endif %}">{{ option }}</a>
+    {% endfor %}
+</div>
+
+{% if requests %}
+<div class="books-table">
+    <table>
+        <thead>
+            <tr><th>Requested</th><th>Book</th><th>Member</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+            {% for row in requests %}
+            <tr>
+                <td>{{ row.request.requested_at.strftime('%d %b %Y') }}</td>
+                <td>{{ row.book.title if row.book else row.request.book_id }}</td>
+                <td>{{ row.member.name if row.member else row.request.member_id }}</td>
+                <td>
+                    {% if row.request.status.value == 'Pending' %}<span class="badge badge-warning">Pending</span>
+                    {% elif row.request.status.value == 'Completed' %}<span class="badge badge-success">Issued</span>
+                    {% elif row.request.status.value == 'Rejected' %}<span class="badge badge-danger">Rejected</span>
+                    {% else %}<span class="badge badge-info">{{ row.request.status }}</span>{% endif %}
+                </td>
+                <td>
+                    {% if row.request.is_pending %}
+                    <form method="POST" action="{{ url_for('librarian.approve_request', request_id=row.request.request_id) }}" style="display:inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('librarian.reject_request', request_id=row.request.request_id) }}" style="display:inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="text" name="reason" placeholder="Reason" style="width:140px;">
+                        <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                    </form>
+                    {% else %}
+                    <span class="text-muted">{{ row.request.rejection_reason or '—' }}</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="no-results"><p>No {{ status_filter|lower }} requests.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Browse books - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Browse books</h2>
+    <a href="{{ url_for('member.dashboard') }}" class="btn btn-secondary">Back to dashboard</a>
+</div>
+
+<div class="search-section-enhanced">
+    <form method="GET" action="{{ url_for('member.books') }}" class="search-form-enhanced">
+        <div class="search-input-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" name="search" class="search-input-enhanced"
+                   placeholder="Search by title, author, genre or ISBN..." value="{{ search_query }}">
+            <button type="submit" class="btn btn-primary search-btn">Search</button>
+        </div>
+    </form>
+    <div class="quick-filters">
+        <span class="filter-label">Quick filters:</span>
+        <a href="{{ url_for('member.books', search='Programming') }}" class="filter-chip">💻 Programming</a>
+        <a href="{{ url_for('member.books', search='Fiction') }}" class="filter-chip">📚 Fiction</a>
+        <a href="{{ url_for('member.books', search='Computer Science') }}" class="filter-chip">🖥️ Computer Science</a>
+        <a href="{{ url_for('member.books') }}" class="filter-chip filter-chip-clear">🔄 All books</a>
+    </div>
+</div>
+
+{% if books %}
+<div class="books-count-banner">
+    <span>📚 {{ books|length }} book{{ 's' if books|length != 1 else '' }}</span>
+</div>
+
+<div class="books-grid-enhanced">
+    {% for book in books %}
+    <div class="book-card-enhanced">
+        <div class="book-card-header-enhanced">
+            <div class="book-cover-placeholder"><span class="book-cover-icon">📖</span></div>
+            <div class="book-status-badge {% if book.is_available() %}status-available{% else %}status-unavailable{% endif %}">
+                <span class="status-dot"></span>
+                {{ book.available_copies }}/{{ book.total_copies }} available
+            </div>
+        </div>
+        <div class="book-card-body">
+            <h3 class="book-title-enhanced">{{ book.title }}</h3>
+            <p class="book-author-enhanced">by {{ book.author }}</p>
+            <div class="book-meta">
+                <div class="book-meta-item"><span class="meta-icon">📂</span> {{ book.genre }}</div>
+                <div class="book-meta-item"><span class="meta-icon">📅</span> {{ book.publication_year }}</div>
+                <div class="book-meta-item"><span class="meta-icon">🔖</span> {{ book.isbn }}</div>
+            </div>
+            {% if book.description %}
+            <p class="book-description-enhanced">{{ book.description[:120] }}</p>
+            {% endif %}
+        </div>
+        <div class="book-card-footer">
+            {% if book.is_available() %}
+            <form method="POST" action="{{ url_for('member.request_book', book_id=book.book_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-primary btn-sm">📩 Request</button>
+            </form>
+            {% else %}
+            <form method="POST" action="{{ url_for('member.reserve_book', book_id=book.book_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-warning btn-sm">🔖 Reserve</button>
+            </form>
+            {% endif %}
+            {% if book.pdf_path %}
+            <a href="{{ url_for('librarian.download_pdf', book_id=book.book_id) }}" class="btn btn-secondary btn-sm">📄 PDF</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="no-results-enhanced">
+    <p>No books matched “{{ search_query }}”.</p>
+    <a href="{{ url_for('member.books') }}" class="btn btn-primary">Show all books</a>
+</div>
+{% endif %}
+{% endblock %}

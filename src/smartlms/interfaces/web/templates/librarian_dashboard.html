@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Librarian dashboard - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h2>🎯 {{ user.role }} dashboard — {{ user.name }}</h2>
+
+    <div class="stats-grid">
+        <div class="stat-card"><h3>📚 {{ total_books }}</h3><p>Titles</p></div>
+        <div class="stat-card"><h3>👥 {{ total_members }}</h3><p>Members</p></div>
+        <div class="stat-card"><h3>📋 {{ total_transactions }}</h3><p>Transactions</p></div>
+        <div class="stat-card stat-card-warning"><h3>⏳ {{ pending_requests }}</h3><p>Pending requests</p></div>
+        <div class="stat-card stat-card-danger"><h3>⚠️ {{ overdue_count }}</h3><p>Overdue loans</p></div>
+        <div class="stat-card stat-card-danger"><h3>💰 ${{ "%.2f"|format(total_fines) }}</h3><p>Fines outstanding</p></div>
+    </div>
+
+    {% if pending_requests > 0 %}
+    <div class="alert alert-info">
+        <strong>Action required:</strong> {{ pending_requests }} request(s) waiting.
+        <a href="{{ url_for('librarian.requests_queue') }}" class="btn btn-primary btn-sm">Review</a>
+    </div>
+    {% endif %}
+
+    {% if out_of_stock %}
+    <div class="alert alert-warning">
+        <strong>Out of stock:</strong> {{ out_of_stock|length }} title(s) have no copies on the shelf.
+    </div>
+    {% endif %}
+
+    <div class="dashboard-cards">
+        <div class="card">
+            <h3>📚 Book management</h3>
+            <p>Add titles and attach PDFs.</p>
+            <a href="{{ url_for('librarian.book_management') }}" class="btn btn-primary">Manage books</a>
+        </div>
+        <div class="card">
+            <h3>📖 Catalogue</h3>
+            <p>Browse every title.</p>
+            <a href="{{ url_for('librarian.books') }}" class="btn btn-primary">View books</a>
+        </div>
+        <div class="card">
+            <h3>✅ Requests</h3>
+            <p>Approve or reject member requests.</p>
+            <a href="{{ url_for('librarian.requests_queue') }}" class="btn btn-primary">
+                Requests {% if pending_requests %}<span class="badge badge-danger">{{ pending_requests }}</span>{% endif %}
+            </a>
+        </div>
+        <div class="card">
+            <h3>🔄 Issue / return</h3>
+            <p>Desk transactions.</p>
+            <a href="{{ url_for('librarian.issue_return') }}" class="btn btn-primary">Issue / return</a>
+        </div>
+        <div class="card">
+            <h3>📊 Reports</h3>
+            <p>Inventory, daily activity and fines.</p>
+            <a href="{{ url_for('librarian.reports') }}" class="btn btn-primary">Reports</a>
+        </div>
+        <div class="card">
+            <h3>⏰ Overdue members</h3>
+            <p>Who is late and what they owe.</p>
+            <a href="{{ url_for('librarian.overdue_members') }}" class="btn btn-primary">Overdue</a>
+        </div>
+    </div>
+
+    {% if recent_transactions %}
+    <div class="section-modern">
+        <div class="section-header"><h3>🕒 Recent activity</h3></div>
+        <div class="books-table">
+            <table>
+                <thead><tr><th>Type</th><th>Book</th><th>Member</th><th>When</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for txn in recent_transactions %}
+                    <tr>
+                        <td>{{ txn.transaction_type }}</td>
+                        <td>{{ txn.book_id }}</td>
+                        <td>{{ txn.member_id }}</td>
+                        <td>{{ txn.occurred_at.strftime('%d %b %Y %H:%M') }}</td>
+                        <td>{{ txn.status }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

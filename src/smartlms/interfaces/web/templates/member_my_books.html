@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}My books - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>My borrowed books</h2>
+    <a href="{{ url_for('member.dashboard') }}" class="btn btn-secondary">Back to dashboard</a>
+</div>
+
+{% if loans %}
+<div class="books-table">
+    <table>
+        <thead>
+            <tr>
+                <th>Title</th><th>Author</th><th>Due date</th><th>Status</th>
+                <th>Fine if returned now</th><th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for loan in loans %}
+            <tr class="{% if loan.is_overdue %}row-overdue{% endif %}">
+                <td>{{ loan.book.title }}</td>
+                <td>{{ loan.book.author }}</td>
+                <td>{{ loan.due_date.strftime('%d %b %Y') }}</td>
+                <td>
+                    {% if loan.is_overdue %}
+                    <span class="badge badge-danger">Overdue</span>
+                    {% else %}
+                    <span class="badge badge-success">{{ loan.days_remaining }} day(s) left</span>
+                    {% endif %}
+                </td>
+                <td>{{ loan.fine_if_returned_now }}</td>
+                <td>
+                    <form method="POST" action="{{ url_for('member.return_book', book_id=loan.book.book_id) }}" style="display:inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-warning btn-sm">Return</button>
+                    </form>
+                    {% if not loan.is_overdue %}
+                    <form method="POST" action="{{ url_for('member.renew_book', book_id=loan.book.book_id) }}" style="display:inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-secondary btn-sm">Renew</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="no-results">
+    <p>You have no books on loan.</p>
+    <a href="{{ url_for('member.books') }}" class="btn btn-primary">Browse books</a>
+</div>
+{% endif %}
+{% endblock %}

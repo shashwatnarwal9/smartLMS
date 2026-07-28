@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}My Dashboard - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="welcome-hero">
+        <h2>Welcome back, {{ user.name }}! 👋</h2>
+        <p class="welcome-subtitle">{{ user.membership_type }} member · {{ user.borrowed_books|length }} of {{ user.MAX_BOOKS_ALLOWED }} books on loan</p>
+    </div>
+
+    <div class="quick-stats-section">
+        <div class="quick-stat-card stat-primary">
+            <div class="stat-icon">📚</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.currently_borrowed }}</div>
+                <div class="stat-label">Currently reading</div>
+            </div>
+        </div>
+        <div class="quick-stat-card stat-success">
+            <div class="stat-icon">✅</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.total_issued }}</div>
+                <div class="stat-label">Books borrowed</div>
+            </div>
+        </div>
+        <div class="quick-stat-card stat-info">
+            <div class="stat-icon">⏱️</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.on_time_returns }}</div>
+                <div class="stat-label">On-time returns</div>
+            </div>
+        </div>
+        <div class="quick-stat-card stat-warning">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.overdue_count }}</div>
+                <div class="stat-label">Overdue</div>
+            </div>
+        </div>
+        <div class="quick-stat-card {% if stats.fine_balance %}stat-warning{% else %}stat-success{% endif %}">
+            <div class="stat-icon">💰</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ stats.fine_balance }}</div>
+                <div class="stat-label">Fine balance</div>
+            </div>
+        </div>
+    </div>
+
+    {% if notifications %}
+    <div class="section-modern">
+        <div class="section-header"><h3>🔔 Notifications ({{ notifications|length }})</h3></div>
+        <div class="notifications-container">
+            {% for notif in notifications[:5] %}
+            <div class="notification-card notification-{{ notif.category|lower }}">
+                <div class="notification-header">
+                    <span class="notification-type">{{ notif.category }}</span>
+                    <span class="notification-time">{{ notif.created_at.strftime('%d %b %H:%M') }}</span>
+                </div>
+                <div class="notification-message">{{ notif.message }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        <a href="{{ url_for('member.notifications') }}" class="btn btn-secondary btn-sm">See all</a>
+    </div>
+    {% endif %}
+
+    {% if stats.loans %}
+    <div class="section-modern">
+        <div class="section-header"><h3>📖 On loan right now</h3></div>
+        <div class="books-table">
+            <table>
+                <thead>
+                    <tr><th>Title</th><th>Due</th><th>Status</th><th>Fine if returned now</th><th></th></tr>
+                </thead>
+                <tbody>
+                {% for loan in stats.loans %}
+                    <tr class="{% if loan.is_overdue %}row-overdue{% endif %}">
+                        <td>{{ loan.book.title }}</td>
+                        <td>{{ loan.due_date.strftime('%d %b %Y') }}</td>
+                        <td>
+                            {% if loan.is_overdue %}
+                                <span class="badge badge-danger">Overdue</span>
+                            {% else %}
+                                <span class="badge badge-success">{{ loan.days_remaining }} day(s) left</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ loan.fine_if_returned_now }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('member.return_book', book_id=loan.book.book_id) }}" style="display:inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-warning btn-sm">Return</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if badges %}
+    <div class="section-modern">
+        <div class="section-header"><h3>🏅 Your badges</h3></div>
+        <div class="badges-grid">
+            {% for badge in badges %}
+            <div class="badge-card">
+                <div class="badge-icon">{{ badge.icon }}</div>
+                <div class="badge-name">{{ badge.name }}</div>
+                <div class="badge-description">{{ badge.description }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if recommendations %}
+    <div class="section-modern">
+        <div class="section-header"><h3>✨ Picked for you</h3></div>
+        <div class="books-grid-enhanced">
+            {% for book in recommendations %}
+            <div class="book-card-enhanced">
+                <div class="book-card-body">
+                    <h3 class="book-title-enhanced">{{ book.title }}</h3>
+                    <p class="book-author-enhanced">by {{ book.author }}</p>
+                    <span class="badge badge-info">{{ book.genre }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <a href="{{ url_for('member.recommendations') }}" class="btn btn-secondary btn-sm">More recommendations</a>
+    </div>
+    {% endif %}
+
+    <div class="dashboard-cards">
+        <div class="card">
+            <h3>📚 Browse books</h3>
+            <p>Search the catalogue and request a title.</p>
+            <a href="{{ url_for('member.books') }}" class="btn btn-primary">Browse</a>
+        </div>
+        <div class="card">
+            <h3>📖 My books</h3>
+            <p>Return or renew what you have out.</p>
+            <a href="{{ url_for('member.my_books') }}" class="btn btn-primary">My books</a>
+        </div>
+        <div class="card">
+            <h3>📨 My requests</h3>
+            <p>Track requests awaiting a librarian.</p>
+            <a href="{{ url_for('member.my_requests') }}" class="btn btn-primary">My requests</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

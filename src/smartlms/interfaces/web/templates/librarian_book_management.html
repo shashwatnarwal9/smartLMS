@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Add a book - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>➕ Add a book</h2>
+    <a href="{{ url_for('librarian.books') }}" class="btn btn-secondary">View catalogue</a>
+</div>
+
+<div class="card">
+    <form method="POST" action="{{ url_for('librarian.book_management') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+            <label for="book_id">Book ID *</label>
+            <input type="text" id="book_id" name="book_id" required placeholder="B031">
+        </div>
+        <div class="form-group">
+            <label for="title">Title *</label>
+            <input type="text" id="title" name="title" required>
+        </div>
+        <div class="form-group">
+            <label for="author">Author *</label>
+            <input type="text" id="author" name="author" required>
+        </div>
+        <div class="form-group">
+            <label for="isbn">ISBN * <small>(10 or 13 digits, checksum validated)</small></label>
+            <input type="text" id="isbn" name="isbn" required placeholder="978-0-13-235088-4">
+        </div>
+        <div class="form-group">
+            <label for="genre">Genre</label>
+            <select id="genre" name="genre">
+                {% for genre in genres %}
+                <option value="{{ genre.value }}">{{ genre.value }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="year">Publication year</label>
+            <input type="number" id="year" name="year" min="0" max="2100" value="2024">
+        </div>
+        <div class="form-group">
+            <label for="copies">Copies</label>
+            <input type="number" id="copies" name="copies" min="1" max="999" value="1">
+        </div>
+        <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+            <label for="pdf_file">PDF (optional)</label>
+            <input type="file" id="pdf_file" name="pdf_file" accept=".pdf">
+        </div>
+        <button type="submit" class="btn btn-primary">Add book</button>
+    </form>
+</div>
+{% endblock %}

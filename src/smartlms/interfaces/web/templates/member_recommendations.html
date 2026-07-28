@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Recommendations - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>✨ Recommended for you</h2>
+    <a href="{{ url_for('member.dashboard') }}" class="btn btn-secondary">Back to dashboard</a>
+</div>
+
+<div class="quick-filters">
+    <span class="filter-label">Strategy:</span>
+    {% for key, label in strategies.items() %}
+    <a href="{{ url_for('member.recommendations', strategy=key) }}"
+       class="filter-chip {% if key == strategy %}filter-chip-clear{% endif %}">{{ label }}</a>
+    {% endfor %}
+</div>
+
+{% if recommendations %}
+<div class="books-grid-enhanced">
+    {% for book in recommendations %}
+    <div class="book-card-enhanced">
+        <div class="book-card-header-enhanced">
+            <div class="book-cover-placeholder"><span class="book-cover-icon">📖</span></div>
+            <div class="book-status-badge {% if book.is_available() %}status-available{% else %}status-unavailable{% endif %}">
+                <span class="status-dot"></span>{{ book.available_copies }} available
+            </div>
+        </div>
+        <div class="book-card-body">
+            <h3 class="book-title-enhanced">{{ book.title }}</h3>
+            <p class="book-author-enhanced">by {{ book.author }}</p>
+            <span class="badge badge-info">{{ book.genre }}</span>
+            <p class="book-description-enhanced">💡 {{ explain(book) }}</p>
+        </div>
+        <div class="book-card-footer">
+            {% if book.is_available() %}
+            <form method="POST" action="{{ url_for('member.request_book', book_id=book.book_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-primary btn-sm">📩 Request</button>
+            </form>
+            {% else %}
+            <form method="POST" action="{{ url_for('member.reserve_book', book_id=book.book_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-warning btn-sm">🔖 Reserve</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="no-results-enhanced">
+    <p>Borrow a few books and this page will start suggesting titles.</p>
+    <a href="{{ url_for('member.books') }}" class="btn btn-primary">Browse the catalogue</a>
+</div>
+{% endif %}
+{% endblock %}
