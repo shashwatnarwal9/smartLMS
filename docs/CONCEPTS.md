@@ -109,7 +109,7 @@ thing easy (`apply_fine`) rather than making the wrong thing impossible.
 | `Book.available_copies` | rejects negatives and values above `total_copies`, raising `InvalidStateError` | [`book.py:306`](../src/smartlms/domain/book.py#L306) |
 | `Book.rating` | 0–5 only | [`book.py:294`](../src/smartlms/domain/book.py#L294) |
 | `Member.fine_balance` | **read-only** — no setter; moves only through [`apply_fine`](../src/smartlms/domain/user.py#L425) / [`pay_fine`](../src/smartlms/domain/user.py#L431), which keep it non-negative | [`user.py:421`](../src/smartlms/domain/user.py#L421) |
-| `User.password` | **write-only** — assigning hashes with PBKDF2, reading raises `AttributeError` | [`user.py:228`](../src/smartlms/domain/user.py#L228) |
+| `User.password` | **write-only** — assigning hashes with PBKDF2, reading raises `AttributeError`; length rules enforced here (the seed fixture uses a separate, documented `set_password_unchecked`) | [`user.py:228`](../src/smartlms/domain/user.py#L228) |
 | `User.email` / `name` / `theme_preference` | format and length rules | [`user.py:177`](../src/smartlms/domain/user.py#L177) |
 | `Member.membership_type` | closed set | [`user.py:388`](../src/smartlms/domain/user.py#L388) |
 

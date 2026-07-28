@@ -59,15 +59,47 @@ def test_settings_drive_domain_policy() -> None:
     assert Member.MAX_BOOKS_ALLOWED == 5
 
 
-def test_seed_creates_data_with_random_passwords(app: SmartLMS) -> None:
+def test_seed_uses_the_account_name_as_the_password(app: SmartLMS) -> None:
     created = seed(app)
     assert set(created) == {"admin", "member1", "member2", "member3"}
-    assert len(set(created.values())) == 4  # all different
-    assert all(len(password) >= 12 for password in created.values())
+    assert created == {user_id: user_id for user_id in created}
+    for user_id in created:
+        assert app.auth.authenticate(user_id, user_id)  # demo login works
+        assert not app.auth.get_user(user_id).must_change_password
     assert len(app.inventory.list_books()) >= 20
     assert isinstance(app.auth.get_user("admin"), HeadLibrarian)
-    assert app.auth.get_user("member1").must_change_password
     assert seed(app) == {}  # idempotent
+
+
+def test_seed_still_hashes_demo_passwords(app: SmartLMS) -> None:
+    """Guessable is not the same as plaintext: the database stores PBKDF2."""
+    seed(app)
+    stored = app.auth.get_user("admin").password_hash
+    assert stored.startswith("pbkdf2_sha256$")
+    assert "admin" not in stored.split("$")[-1]
+
+
+def test_seed_with_random_passwords(app: SmartLMS) -> None:
+    created = seed(app, random_passwords=True)
+    assert all(len(password) >= 12 for password in created.values())
+    assert len(set(created.values())) == 4  # all different
+    assert app.auth.get_user("member1").must_change_password
+
+
+def test_seed_force_resets_existing_accounts(app: SmartLMS) -> None:
+    seed(app)
+    app.auth.change_password("member1", "member1", "something-else")
+    reset = seed(app, force=True)
+    assert set(reset) == {"admin", "member1", "member2", "member3"}
+    assert app.auth.authenticate("member1", "member1")  # back to the demo password
+
+
+def test_demo_passwords_bypass_only_the_seed_path(app: SmartLMS) -> None:
+    """Registration still rejects what the seed is allowed to plant."""
+    from smartlms.domain.exceptions import ValidationError
+
+    with pytest.raises(ValidationError):
+        app.auth.register_member("shortpw", "Short", "s@example.com", "admin")
 
 
 def test_seeded_books_have_valid_unique_isbns(app: SmartLMS) -> None:
@@ -95,7 +127,7 @@ def test_cli_seed_and_inspect(
     monkeypatch.setenv("SMARTLMS_DB_PATH", str(tmp_path / "cli.db"))
     assert main(["seed"]) == 0
     output = capsys.readouterr().out
-    assert "admin" in output and "shown once" in output
+    assert "admin" in output and "the password is the account name" in output
 
     assert main(["inspect"]) == 0
     summary = capsys.readouterr().out

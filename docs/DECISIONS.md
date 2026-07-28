@@ -76,15 +76,42 @@ forever (never converges).
 **Context.** `admin/admin123` and `member1/pass123` appeared in the README, the
 login page, the console banner, the source and the git history.
 
-**Decision.** `seed()` generates a random password per account, prints it once,
-and flags the account `must_change_password`; both front ends bounce the user to
-a change-password screen until they do.
+**Decision (revised — see ADR-016).** `seed()` originally generated a random
+password per account, printed it once, and forced a change at first login. That
+behaviour is now behind `--random-passwords`; the default is the account name.
 
-**Consequences.** No shipped credentials anywhere. Anyone following an old
-tutorial with `admin123` will be confused until they read the README — an
-acceptable trade for not shipping a public admin login.
+**Consequences.** Nothing is *shipped* with a working default: the credentials
+only exist once someone runs `seed` on their own database.
 
-**Alternatives rejected.** Keeping the defaults but documenting the risk.
+**Alternatives rejected.** Keeping `admin123` in the README, login page, banner
+and source, which is what made the old version trivially exploitable.
+
+## ADR-016 · Demo credentials: password = account name
+
+**Context.** ADR-005's random passwords are correct for a deployment and
+friction for the thing this repository is mostly used for: a demo or a viva,
+where "log in as the librarian" should not start with a password hunt. The
+owner asked for `admin` / `admin`.
+
+**Decision.** Seeded accounts get the account name as their password, with no
+forced change. `--random-passwords` restores ADR-005 behaviour. The strength
+rules are untouched for every other path — `User.password` still rejects
+anything under six characters, so `admin` cannot be set through registration or
+password change. The seed reaches a deliberately-named
+`User.set_password_unchecked`, documented as seeding-only.
+
+**Consequences.** A demo instance has guessable credentials — that is the
+explicit request, and the README, the CLI output and the seed module all say so
+and give the one command that fixes it. The distinction from the old code is
+real: those credentials were *published* and applied to every deployment;
+these appear only in sample data, are still salted PBKDF2 in the database, and
+are never rendered on a page.
+
+**Alternatives rejected.** Lowering the global minimum password length to four
+(weakens a real rule for every user, to save the fixture one method call);
+renaming the accounts to six-plus characters (`administrator`) so the normal
+setter would accept them — more typing at exactly the moment the request was
+about less.
 
 ## ADR-006 · CSRF protection hand-rolled, not Flask-WTF
 

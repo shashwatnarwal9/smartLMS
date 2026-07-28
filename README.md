@@ -25,7 +25,7 @@ python -m venv .venv && .venv/Scripts/activate      # Linux/macOS: source .venv/
 pip install -e ".[dev]"
 
 cp .env.example .env                                # optional, but read it before deploying
-python -m smartlms seed                             # sample books + accounts (passwords printed once)
+python -m smartlms seed                             # sample books + demo accounts
 python -m smartlms web                              # http://127.0.0.1:5000
 python -m smartlms desktop                          # the Tkinter app
 ```
@@ -33,8 +33,13 @@ python -m smartlms desktop                          # the Tkinter app
 `python main.py` and `python web_app.py` still work — they are thin shims over
 the same entry points.
 
-> **Credentials.** `seed` prints a random password for each sample account and
-> forces a change at first login. Nothing is shipped with a default password.
+> **Demo credentials.** Seeded accounts use **the account name as the password** —
+> `admin` / `admin`, `member1` / `member1` — so a demo needs no password wrangling.
+> They are still stored as salted PBKDF2 hashes, and registration and password
+> change still enforce the strength rules; only the sample fixture is allowed to
+> plant them. **Before putting this on a network**, re-seed with
+> `smartlms seed --force --random-passwords`, which generates unguessable
+> passwords and forces a change at first login.
 
 ## Commands
 
@@ -42,7 +47,7 @@ the same entry points.
 |---|---|
 | `smartlms web` | Run the Flask development server |
 | `smartlms desktop` | Launch the Tkinter app (the default with no subcommand) |
-| `smartlms seed [--force]` | Create sample books and accounts |
+| `smartlms seed [--force] [--random-passwords]` | Create sample books and accounts |
 | `smartlms inspect` | Print a summary of the database |
 | `python scripts/migrate_passwords.py` | Upgrade a pre-2.0 database, report weak hashes |
 | `python scripts/query_db.py` | Dump users, books and transactions |

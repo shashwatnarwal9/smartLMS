@@ -81,7 +81,6 @@ def boot_the_desktop_app() -> None:
     try:
         window = MainWindow(core)
         user = core.auth.authenticate("member1", passwords["member1"])
-        core.auth.change_password("member1", passwords["member1"], "smoke-test-pass")
         window.show_home(core.auth.get_user(user.id))
         window.root.update()
         window.root.destroy()

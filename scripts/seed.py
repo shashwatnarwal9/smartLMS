@@ -1,9 +1,10 @@
 """Populate the configured database with sample data.
 
-    python scripts/seed.py [--force]
+    python scripts/seed.py [--force] [--random-passwords]
 
-Equivalent to ``smartlms seed``. Prints the generated passwords once; every
-seeded account must change its password at first login.
+Equivalent to ``smartlms seed``. By default the password is the account name
+(``admin`` / ``admin``); ``--random-passwords`` generates unguessable ones and
+forces a change at first login.
 """
 
 from __future__ import annotations
@@ -18,13 +19,16 @@ from smartlms.seed import seed
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--force", action="store_true", help="recreate accounts that exist")
+    parser.add_argument("--force", action="store_true", help="reset accounts that exist")
+    parser.add_argument(
+        "--random-passwords", action="store_true", help="unguessable passwords, shown once"
+    )
     args = parser.parse_args()
 
     configure_logging("INFO")
     app = SmartLMS.from_settings()
     try:
-        created = seed(app, force=args.force)
+        created = seed(app, force=args.force, random_passwords=args.random_passwords)
     finally:
         app.close()
 

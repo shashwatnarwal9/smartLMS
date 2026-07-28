@@ -239,10 +239,28 @@ class User(Entity):
         """The stored hash. Read-only; set a new one via ``password``."""
         return self._password_hash
 
+    def set_password_unchecked(self, plaintext: str) -> None:
+        """Set a password **without** the strength rules. Seeding only.
+
+        The ``password`` setter is the path every user-facing flow takes, and
+        it enforces the length rules. This method exists so the sample-data
+        fixture can plant deliberately memorable demo passwords (``admin`` /
+        ``admin``) that the normal rules would reject.
+
+        It still hashes with PBKDF2 — no plaintext is ever stored — but the
+        password it hashes is guessable, so it must never be reachable from
+        registration, password change or any interface.
+        """
+        if not plaintext:
+            raise ValidationError("password", "cannot be empty")
+        self._password_hash = hash_password(plaintext)
+        self._must_change_password = False
+
     def require_password_change(self) -> None:
         """Flag this account so the next login must set a new password.
 
-        Used for seeded accounts, which are created with throwaway passwords.
+        Used by ``scripts/migrate_passwords.py --reset-legacy`` when an
+        account's old password may have leaked.
         """
         self._must_change_password = True
 

@@ -33,7 +33,8 @@ removal below is recoverable from git history (tag `pre-oop-refactor`).
 - **CSRF protection** on every state-changing route, session hardening
   (`HttpOnly`, `SameSite`, configurable `Secure`, expiry) and login/role
   decorators.
-- **Forced password change** for seeded accounts.
+- **Forced password change** support, used by `seed --random-passwords` and by
+  `scripts/migrate_passwords.py --reset-legacy`.
 - **`smartlms` CLI** (`web`, `desktop`, `seed`, `inspect`) and a `python -m smartlms`
   entry point.
 - **Scripts**: `seed.py`, `migrate_passwords.py`, `query_db.py`, `smoke_test.py`.
@@ -88,6 +89,11 @@ removal below is recoverable from git history (tag `pre-oop-refactor`).
 
 - **Removed `GET /init-data`**, which deleted the database with no
   authentication and could be triggered by an `<img>` tag.
+- **Seeded demo accounts use the account name as the password** (`admin` /
+  `admin`) for coursework convenience, with `--random-passwords` for anything
+  networked. Unlike the old `admin123`, these are hashed with salted PBKDF2,
+  exist only in sample data, are not printed on the login page, and cannot be
+  produced through registration or password change, which still validate.
 - **Removed the hardcoded Flask secret key** (`smartlms_secret_key_2024`), which
   allowed anyone with the repository to forge an admin session. A key now comes
   from the environment, or is random per start.

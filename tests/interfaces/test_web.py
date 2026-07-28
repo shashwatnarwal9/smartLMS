@@ -334,11 +334,12 @@ def test_theme_toggle_persists(member_client: FlaskClient, library: SmartLMS) ->
 
 
 # --- forced password change ---------------------------------------------------------
-def test_seeded_accounts_must_change_their_password(library: SmartLMS) -> None:
+def test_accounts_flagged_for_rotation_must_change_their_password(library: SmartLMS) -> None:
+    """The flag scripts/migrate_passwords.py --reset-legacy sets."""
     from smartlms.interfaces.web import create_app
     from smartlms.seed import seed
 
-    passwords = seed(library, force=True)
+    passwords = seed(library, force=True, random_passwords=True)
     flask_app = create_app(library, library.settings, TESTING=True)
     with flask_app.test_client() as client:
         html = login(client, "admin", passwords["admin"])

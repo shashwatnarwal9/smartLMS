@@ -28,7 +28,12 @@ def build_parser() -> argparse.ArgumentParser:
     web.add_argument("--host", default=None)
     web.add_argument("--port", type=int, default=None)
     seed_cmd = sub.add_parser("seed", help="populate the database with sample data")
-    seed_cmd.add_argument("--force", action="store_true", help="recreate accounts that exist")
+    seed_cmd.add_argument("--force", action="store_true", help="reset accounts that exist")
+    seed_cmd.add_argument(
+        "--random-passwords",
+        action="store_true",
+        help="use unguessable passwords and force a change at first login",
+    )
     sub.add_parser("inspect", help="summarise the current database")
     return parser
 
@@ -62,14 +67,24 @@ def main(argv: list[str] | None = None) -> int:
         if command == "seed":
             from smartlms.seed import seed
 
-            created = seed(core, force=args.force)
+            created = seed(core, force=args.force, random_passwords=args.random_passwords)
             if not created:
                 print("Nothing to seed - the library already has data.")  # noqa: T201
+                print("Re-run with --force to reset the sample accounts.")  # noqa: T201
                 return 0
-            print("Created accounts (these passwords are shown once):")  # noqa: T201
-            for user_id, password in created.items():
-                print(f"  {user_id:<10} {password}")  # noqa: T201
-            print("\nEach account must set a new password at first login.")  # noqa: T201
+            if args.random_passwords:
+                print("Created accounts (these passwords are shown once):")  # noqa: T201
+                for user_id, password in created.items():
+                    print(f"  {user_id:<10} {password}")  # noqa: T201
+                print("\nEach account must set a new password at first login.")  # noqa: T201
+            else:
+                print("Created accounts - the password is the account name:")  # noqa: T201
+                for user_id in created:
+                    print(f"  {user_id:<10} {user_id}")  # noqa: T201
+                print(  # noqa: T201
+                    "\nThese are demo credentials. Before putting this on a network,"
+                    "\nre-seed with: smartlms seed --force --random-passwords"
+                )
             return 0
 
         if command == "inspect":

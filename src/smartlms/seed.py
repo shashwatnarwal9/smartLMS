@@ -1,9 +1,19 @@
 """Sample data for a fresh installation.
 
-The seeded accounts get **random** passwords, printed once, and are flagged
-``must_change_password`` so the first login forces a change. The previous
-version shipped ``admin/admin123`` in the README, the login page, the console
-banner and the source — anyone who found the app could log in as a librarian.
+Seeded accounts use **the account name as the password** (``admin`` / ``admin``,
+``member1`` / ``member1``) so a demo or a viva needs no password wrangling.
+Pass ``random_passwords=True`` (``smartlms seed --random-passwords``) to get
+unguessable ones printed once instead.
+
+Two things keep this from being the hole the old code had:
+
+* it applies to *seeded sample data only* — registration and password change
+  still enforce the strength rules, and nothing here is shipped as a real
+  account for a deployed instance;
+* the passwords are still salted PBKDF2 hashes in the database, never plaintext.
+
+If you put this on a network, run ``smartlms seed --random-passwords`` (or
+``scripts/migrate_passwords.py --reset-legacy``) first. The README says so too.
 """
 
 from __future__ import annotations
@@ -17,6 +27,17 @@ from smartlms.domain.exceptions import SmartLMSError
 from smartlms.domain.user import User
 
 logger = logging.getLogger(__name__)
+
+
+def _bootstrap_password() -> str:
+    """A throwaway password used only to get an account created.
+
+    ``AuthService.register_*`` validates password strength, which is right for
+    real registrations. Seeding immediately replaces this with the demo (or
+    random) password, so this value never survives the call.
+    """
+    return secrets.token_urlsafe(12)
+
 
 #: (book_id, title, author, isbn, genre, year, copies, description)
 SAMPLE_BOOKS: tuple[tuple[str, str, str, str, Genre, int, int, str], ...] = (
@@ -280,15 +301,17 @@ SAMPLE_MEMBERS = (
 )
 
 
-def seed(app: SmartLMS, *, force: bool = False) -> dict[str, str]:
+def seed(app: SmartLMS, *, force: bool = False, random_passwords: bool = False) -> dict[str, str]:
     """Populate an empty library with sample books and accounts.
 
     Args:
         app: The application core to seed.
-        force: Re-create accounts even if some already exist.
+        force: Reset accounts that already exist instead of skipping them.
+        random_passwords: Generate unguessable passwords and require a change
+            at first login, instead of using the account name as the password.
 
     Returns:
-        ``{user_id: generated_password}`` for any accounts created.
+        ``{user_id: password}`` for every account created or reset.
     """
     created: dict[str, str] = {}
     now = app.clock.now()
@@ -321,24 +344,26 @@ def seed(app: SmartLMS, *, force: bool = False) -> dict[str, str]:
         existing = app.uow.users.get(user_id)
         if existing is not None and not force:
             continue
-        password = secrets.token_urlsafe(12)
+        # Demo default: the password is the account name. `set_password_unchecked`
+        # skips the strength rules that (correctly) reject "admin"; registration
+        # and password change still go through the validating `password` setter.
+        password = secrets.token_urlsafe(12) if random_passwords else user_id
+        user: User
         if existing is not None:
-            # force=True: keep the account, give it a fresh throwaway password.
-            existing.password = password
-            existing.require_password_change()
-            with app.uow:
-                app.uow.users.save(existing)
-            created[user_id] = password
-            continue
-        user: User = (
-            app.auth.register_librarian(
-                user_id, name, email, password, employee_id="EMP001", head=True
+            user = existing  # force=True: keep the account, reset its password
+        else:
+            user = (
+                app.auth.register_librarian(
+                    user_id, name, email, _bootstrap_password(), employee_id="EMP001", head=True
+                )
+                if is_staff
+                else app.auth.register_member(
+                    user_id, name, email, _bootstrap_password(), membership_type=kind
+                )
             )
-            if is_staff
-            else app.auth.register_member(user_id, name, email, password, membership_type=kind)
-        )
-        # Force a change on first login: these are throwaway passwords.
-        user.require_password_change()
+        user.set_password_unchecked(password)
+        if random_passwords:
+            user.require_password_change()
         with app.uow:
             app.uow.users.save(user)
         created[user_id] = password
