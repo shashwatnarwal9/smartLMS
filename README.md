@@ -108,9 +108,9 @@ diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 from smartlms import SmartLMS
 
 app = SmartLMS.from_settings()
-app.inventory.issue_book("B001", "member1")     # raises BookUnavailableError, etc.
+app.inventory.issue_book("B001", "member1")  # raises BookUnavailableError, etc.
 app.reports.generate("daily")
-len(app.library())                              # the catalogue is a container
+len(app.library())  # the catalogue is a container
 ```
 
 ## Configuration

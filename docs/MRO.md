@@ -9,13 +9,25 @@ so a future refactor that reorders the bases fails CI.
 ## The hierarchy
 
 ```python
-class Entity(Identifiable, ABC):      ...   # domain/base.py
-class User(Entity):                   ...   # domain/user.py
-class Staff(User):                    ...
-class ReportingMixin:                 ...   # plain object subclass
-class AuditableMixin:                 ...   # plain object subclass
+class Entity(Identifiable, ABC): ...  # domain/base.py
+
+
+class User(Entity): ...  # domain/user.py
+
+
+class Staff(User): ...
+
+
+class ReportingMixin: ...  # plain object subclass
+
+
+class AuditableMixin: ...  # plain object subclass
+
+
 class Librarian(Staff, ReportingMixin, AuditableMixin): ...
-class HeadLibrarian(Librarian):       ...
+
+
+class HeadLibrarian(Librarian): ...
 ```
 
 ## The answer
@@ -144,20 +156,24 @@ class Base:
         calls.append("Base")
         super().__init__(**kwargs)
 
+
 class Left(Base):
     def __init__(self, **kwargs):
         calls.append("Left")
         super().__init__(**kwargs)
+
 
 class Right(Base):
     def __init__(self, **kwargs):
         calls.append("Right")
         super().__init__(**kwargs)
 
-class Bottom(Left, Right):          # ← the diamond closes here
+
+class Bottom(Left, Right):  # ← the diamond closes here
     def __init__(self, **kwargs):
         calls.append("Bottom")
         super().__init__(**kwargs)
+
 
 Bottom()
 # calls == ["Bottom", "Left", "Right", "Base"]

@@ -38,9 +38,9 @@ That is why an unbound `Member.apply_fine(Money.of(5))` fails: no instance.
 **The three method types, in this project's own terms**
 
 ```python
-book.borrow()             # instance method: needs THIS book's copy count
-Book.from_row(row)        # classmethod:    needs the class, to build an instance
-ISBN.is_valid("978...")   # staticmethod:   needs neither; grouped here for cohesion
+book.borrow()  # instance method: needs THIS book's copy count
+Book.from_row(row)  # classmethod:    needs the class, to build an instance
+ISBN.is_valid("978...")  # staticmethod:   needs neither; grouped here for cohesion
 ```
 
 ## 3. Inheritance — all four forms
@@ -241,11 +241,11 @@ meant editing the class and every caller that needed the new method name.
 ```python
 # before: utils/search_engine.py
 engine = SearchEngine(books)
-results = engine.search_by_title(query)      # caller picks the method
+results = engine.search_by_title(query)  # caller picks the method
 
 # after
-engine.set_strategy("title")                  # or pass a strategy object
-results = engine.search(query, books)         # caller never changes
+engine.set_strategy("title")  # or pass a strategy object
+results = engine.search(query, books)  # caller never changes
 ```
 
 The obvious "OOP" move would have been `TitleSearchEngine(SearchEngine)`. That

@@ -225,8 +225,8 @@ an entry point asks for it.
 Every import in `src/` is absolute:
 
 ```python
-from smartlms.domain.book import Book          # yes
-from ..domain.book import Book                 # no
+from smartlms.domain.book import Book  # yes
+from ..domain.book import Book  # no
 ```
 
 * You can read any import and know exactly where the name lives, without
