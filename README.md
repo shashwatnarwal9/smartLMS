@@ -1,235 +1,175 @@
-# Smart Library Management System (SmartLMS)
+# SmartLMS — Smart Library Management System
 
-A comprehensive Intelligent Library Management System built with Python and Tkinter, implementing Object-Oriented Programming principles with 17+ classes.
+[![CI](https://github.com/shashwatnarwal9/smartLMS/actions/workflows/ci.yml/badge.svg)](https://github.com/shashwatnarwal9/smartLMS/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![Coverage 91%](https://img.shields.io/badge/coverage-91%25-brightgreen.svg)](#testing)
+[![Checked with mypy](https://img.shields.io/badge/mypy-strict-2a6db2.svg)](https://mypy-lang.org/)
+[![Ruff](https://img.shields.io/badge/lint-ruff-d7ff64.svg)](https://docs.astral.sh/ruff/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+A library management system with a **Flask web interface** and a **Tkinter
+desktop app** over one shared, tested core. Members browse, request, renew,
+reserve and return books; librarians manage the catalogue, approve requests and
+run reports; fines accrue automatically on overdue loans.
+
+It is also a worked example of object-oriented design in Python — the OOP
+concepts are mapped to real code, line by line, in
+[docs/CONCEPTS.md](docs/CONCEPTS.md).
+
+## Quickstart
+
+```bash
+git clone https://github.com/shashwatnarwal9/smartLMS.git
+cd smartLMS
+python -m venv .venv && .venv/Scripts/activate      # Linux/macOS: source .venv/bin/activate
+pip install -e ".[dev]"
+
+cp .env.example .env                                # optional, but read it before deploying
+python -m smartlms seed                             # sample books + accounts (passwords printed once)
+python -m smartlms web                              # http://127.0.0.1:5000
+python -m smartlms desktop                          # the Tkinter app
+```
+
+`python main.py` and `python web_app.py` still work — they are thin shims over
+the same entry points.
+
+> **Credentials.** `seed` prints a random password for each sample account and
+> forces a change at first login. Nothing is shipped with a default password.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `smartlms web` | Run the Flask development server |
+| `smartlms desktop` | Launch the Tkinter app (the default with no subcommand) |
+| `smartlms seed [--force]` | Create sample books and accounts |
+| `smartlms inspect` | Print a summary of the database |
+| `python scripts/migrate_passwords.py` | Upgrade a pre-2.0 database, report weak hashes |
+| `python scripts/query_db.py` | Dump users, books and transactions |
+| `python scripts/smoke_test.py` | Import every module and boot both apps |
 
 ## Features
 
-- **User Authentication**: Separate login systems for Members and Librarians
-- **Book Management**: Add, update, delete, and search books
-- **Issue/Return System**: Complete transaction management with automatic fine calculation
-- **AI-Based Recommendations**: Intelligent book recommendation engine using multiple strategies
-- **Report Generation**: Daily reports, fine reports, member activity, and inventory reports
-- **Modern GUI**: Clean and user-friendly interface using Tkinter
-- **Persistent Storage**: SQLite database for data persistence
-- **Notification System**: User notifications for overdue books and reminders
+**Members** — browse and search the catalogue (title, author, genre, ISBN, or
+everything at once); request a book; renew a loan (twice, if it is not overdue);
+reserve a title whose copies are all out and get notified when one returns;
+return a book and see the fine; personalised recommendations with a strategy
+picker; badges; light/dark theme.
+
+**Librarians** — add books with optional PDFs; approve or reject requests; issue
+and return at the desk; see who is overdue and what they owe; generate inventory,
+daily-activity, fine and member-activity reports. Head librarians can waive fines
+above a librarian's limit.
+
+**Under the hood** — fines are `Decimal` money with a configurable rate and cap;
+loans, renewals and reservations are separate transaction types; every operation
+runs in one database transaction; notifications persist across restarts.
+
+## Recommendations
+
+Five interchangeable strategies, swappable at runtime:
+
+| Strategy | Signal |
+|---|---|
+| `genre` | Genres this member has borrowed before |
+| `popularity` | Most-issued titles in the last 30 days |
+| `recent` | Newest arrivals, preferring the member's genres |
+| `collaborative` | Jaccard similarity over borrowing history |
+| `hybrid` *(default)* | A weighted blend of the four |
+| `neural` *(optional)* | Learned embeddings — `pip install -e ".[ml]"` |
+
+The first five are heuristics, not machine learning, and the docs say so. The
+optional `neural` strategy is a genuine PyTorch `nn.Module` trained on the
+transaction history; on a catalogue of a few dozen books it is a demonstration
+of the technique rather than an improvement on the heuristics, and the app runs
+happily without torch installed.
 
 ## Architecture
 
-### OOP Principles Implemented
+```
+src/smartlms/
+├── domain/          pure business entities — no I/O, no SQL, no UI
+├── services/        orchestration over repository ports
+│   ├── search/          one strategy per module
+│   └── recommendations/ one strategy per module (+ optional neural)
+├── persistence/     ports (ABCs) + SQLite and in-memory adapters
+├── interfaces/      web (Flask blueprints) · desktop (Tkinter)
+├── _internal/       private helpers (password hashing, id generation)
+├── app.py           composition root: builds and wires every service
+├── config.py        settings from SMARTLMS_* environment variables
+└── logging_setup.py the one place logging is configured
+```
 
-1. **Abstraction**: Abstract base classes (`User`, `Transaction`, `RecommendationStrategy`)
-2. **Inheritance**: `Member` and `Librarian` inherit from `User`; `IssueTransaction` and `ReturnTransaction` inherit from `Transaction`
-3. **Polymorphism**: Multiple recommendation strategies, different transaction types, various search methods
-4. **Encapsulation**: Private attributes with getters/setters in all classes
+Dependencies point one way — `interfaces → services → domain` — and a test walks
+the import graph to prove it. Full picture, including package and class
+diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-### Class Structure (17 Classes)
+```python
+from smartlms import SmartLMS
 
-#### Models Package
-1. **User** (Abstract) - Base class for all users
-2. **Member** - Library member class
-3. **Librarian** - Library staff class
-4. **Book** - Book entity class
-5. **Transaction** (Abstract) - Base transaction class
-6. **IssueTransaction** - Book issue transaction
-7. **ReturnTransaction** - Book return transaction
+app = SmartLMS.from_settings()
+app.inventory.issue_book("B001", "member1")     # raises BookUnavailableError, etc.
+app.reports.generate("daily")
+len(app.library())                              # the catalogue is a container
+```
 
-#### Utils Package
-8. **FineCalculator** - Calculates fines for overdue books
-9. **AuthenticationManager** - Handles user authentication
-10. **DataStorage** - Database operations (SQLite)
-11. **Logger** - Application logging
-12. **SearchEngine** - Book search functionality
+## Configuration
 
-#### Managers Package
-13. **InventoryManager** - Manages book inventory and transactions
-14. **NotificationManager** - Handles user notifications
-15. **ReportGenerator** - Generates various reports
-16. **BookRecommendationEngine** - AI-based recommendation system
+Every setting is an environment variable with a sane default — see
+[.env.example](.env.example). The ones that matter:
 
-#### UI Package
-17. **UIManager** - Main UI controller
+| Variable | Default | Notes |
+|---|---|---|
+| `SMARTLMS_DB_PATH` | `smartlms.db` | SQLite file |
+| `SMARTLMS_SECRET_KEY` | *random per start* | **Set this in production**, or sessions die on restart |
+| `SMARTLMS_LOAN_DAYS` | `14` | Loan length |
+| `SMARTLMS_FINE_RATE` | `5.00` | Per day overdue |
+| `SMARTLMS_MAX_FINE` | `500.00` | Cap per loan |
+| `SMARTLMS_MAX_BOOKS` | `5` | Books on loan per member |
+| `SMARTLMS_DEBUG` | `0` | Never enable in production |
 
-## Installation
-
-### Requirements
-
-- Python 3.7 or higher
-- Tkinter (usually included with Python) - for desktop app
-- Flask - for web application
-
-### Setup
-
-#### Desktop Application (Tkinter)
-
-1. Clone or download the project
-2. Navigate to the project directory
-3. Run the application:
+## Testing
 
 ```bash
-python main.py
-# or
-py main.py
+pytest                      # 240+ tests
+pytest --cov                # 91% coverage, gate at 80%
+ruff check . && ruff format --check . && mypy src
+pre-commit run --all-files
+python scripts/smoke_test.py
 ```
 
-The application will automatically initialize sample data on first run.
+The suite covers domain invariants, both storage adapters against one contract,
+service integration (issue → overdue → return → fine, on a frozen clock), web
+authorisation and CSRF, a legacy-database migration, and the OOP mechanics
+themselves — ABC instantiation refusal, MRO order, name mangling, property
+validation, strategy swapping and polymorphic dispatch.
 
-#### Web Application (Flask)
+## Upgrading from 1.x
 
-1. Install Flask:
+Open your existing `smartlms.db` with the new code and it migrates in place:
+schema, member loans (with due dates recovered from open transactions), and
+password format. Old passwords keep working and are re-hashed on next login.
+If your database still uses the published `admin123` / `pass123`, run:
 
 ```bash
-pip install Flask
-# or
-pip install -r requirements_web.txt
+python scripts/migrate_passwords.py --reset-legacy
 ```
 
-2. Run the web application:
+See [CHANGELOG.md](CHANGELOG.md) for everything that changed, including what was
+removed.
 
-```bash
-python web_app.py
-# or
-py web_app.py
-```
+## Documentation
 
-3. Open your browser and navigate to:
-   ```
-   http://127.0.0.1:5000
-   ```
+| Document | Contents |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, package/class diagrams, module & package conventions |
+| [docs/CONCEPTS.md](docs/CONCEPTS.md) | Every OOP concept → file:line, with justification |
+| [docs/MRO.md](docs/MRO.md) | C3 linearisation of the real hierarchy, worked by hand |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture decision records, compromises, known gaps |
+| [docs/AUDIT.md](docs/AUDIT.md) | The pre-refactor audit this work started from |
+| [docs/VIVA_QUESTIONS.md](docs/VIVA_QUESTIONS.md) | Coursework Q&A |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, commits, how to run the checks |
 
-The web application will automatically initialize sample data on first run.
+## Licence
 
-## Default Login Credentials
-
-### Librarian
-- **User ID**: `admin`
-- **Password**: `admin123`
-
-### Members
-- **User ID**: `member1`, `member2`, or `member3`
-- **Password**: `pass123`
-
-## Project Structure
-
-```
-smartLMS/
-├── models/              # Data model classes
-│   ├── __init__.py
-│   ├── user.py         # User, Member, Librarian
-│   ├── book.py         # Book class
-│   └── transaction.py  # Transaction classes
-├── utils/              # Utility classes
-│   ├── __init__.py
-│   ├── fine_calculator.py
-│   ├── authentication_manager.py
-│   ├── data_storage.py
-│   ├── logger.py
-│   └── search_engine.py
-├── managers/           # Business logic managers
-│   ├── __init__.py
-│   ├── inventory_manager.py
-│   ├── notification_manager.py
-│   ├── report_generator.py
-│   └── book_recommendation_engine.py
-├── ui/                 # UI components
-│   ├── __init__.py
-│   └── ui_manager.py
-├── main.py             # Application entry point
-├── smartlms.db         # SQLite database (created automatically)
-├── smartlms.log        # Application log file
-└── README.md           # This file
-```
-
-## Usage Guide
-
-### For Members
-
-1. **Login**: Use your member credentials
-2. **Browse Books**: Search and browse available books
-3. **Issue Books**: Select and issue books from the catalog
-4. **View My Books**: See your borrowed books and return them
-5. **Recommendations**: Get personalized book recommendations
-6. **Notifications**: View notifications about due dates and fines
-
-### For Librarians
-
-1. **Login**: Use librarian credentials
-2. **Book Management**: Add, update, or delete books
-3. **Issue/Return**: Manually issue or return books for members
-4. **Reports**: Generate various reports (daily issues, returns, fines, inventory)
-5. **View All Books**: Browse and manage the entire book catalog
-
-## Key Features Explained
-
-### AI-Based Recommendation Engine
-
-The recommendation engine uses three strategies:
-- **Genre-Based**: Recommends books based on user's favorite genres
-- **Popularity-Based**: Suggests most popular books
-- **Collaborative Filtering**: Recommends based on similar users' preferences
-- **Hybrid**: Combines all strategies for best results
-
-### Fine Calculation
-
-- Default fine rate: $5.00 per day
-- Maximum fine: $500.00
-- Automatically calculated on book return
-- Fine reports available for librarians
-
-### Search Engine
-
-Multiple search capabilities:
-- Search by title
-- Search by author
-- Search by genre
-- Search by ISBN
-- Universal search (searches all fields)
-
-## Database Schema
-
-The application uses SQLite with three main tables:
-- **users**: Stores user information (members and librarians)
-- **books**: Stores book information
-- **transactions**: Stores all issue/return transactions
-
-## Design Patterns Used
-
-1. **Strategy Pattern**: Recommendation strategies
-2. **Factory Pattern**: Transaction creation
-3. **Singleton Pattern**: Database connection management
-4. **Observer Pattern**: Notification system
-
-## SOLID Principles
-
-- **Single Responsibility**: Each class has one clear purpose
-- **Open/Closed**: Open for extension (new recommendation strategies), closed for modification
-- **Liskov Substitution**: Subclasses can replace base classes
-- **Interface Segregation**: Focused interfaces (abstract methods)
-- **Dependency Inversion**: Depend on abstractions, not concretions
-
-## Error Handling
-
-- Comprehensive try-catch blocks
-- User-friendly error messages
-- Detailed logging for debugging
-- Input validation throughout
-
-## Future Enhancements
-
-- Email notifications
-- Book reservations
-- Multi-library support
-- Advanced analytics
-- Mobile app integration
-- Online book reading
-
-## License
-
-This project is created for educational purposes.
-
-## Author
-
-SmartLMS Development Team
-
-## Support
-
-For issues or questions, please refer to the documentation or contact the development team.
+MIT — see [LICENSE](LICENSE).
