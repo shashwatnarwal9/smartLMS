@@ -84,6 +84,10 @@ ignore = [
 "main.py" = ["D"]
 "web_app.py" = ["D"]
 "src/smartlms/interfaces/desktop/*" = ["ANN401"]
+# Views receive `user` from the auth decorators; not every view uses it, and
+# Flask error handlers receive the exception whether they need it or not.
+"src/smartlms/interfaces/web/views/*" = ["ARG001"]
+"src/smartlms/interfaces/web/app.py" = ["ARG001"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

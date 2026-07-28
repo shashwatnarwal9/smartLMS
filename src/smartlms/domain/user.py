@@ -239,6 +239,13 @@ class User(Entity):
         """The stored hash. Read-only; set a new one via ``password``."""
         return self._password_hash
 
+    def require_password_change(self) -> None:
+        """Flag this account so the next login must set a new password.
+
+        Used for seeded accounts, which are created with throwaway passwords.
+        """
+        self._must_change_password = True
+
     def verify_password(self, plaintext: str) -> bool:
         """Constant-time check of ``plaintext`` against the stored hash."""
         return verify_password(plaintext, self._password_hash)
