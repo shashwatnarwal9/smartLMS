@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from functools import total_ordering
 from typing import Any
 
@@ -42,7 +42,9 @@ class Money:
             quantised = (
                 self.amount if isinstance(self.amount, Decimal) else Decimal(str(self.amount))
             )
-            quantised = quantised.quantize(Decimal("0.01"))
+            # ROUND_HALF_UP explicitly: Decimal defaults to banker's rounding,
+            # which surprises people reading a fine of $2.345 as $2.34.
+            quantised = quantised.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         except (InvalidOperation, ValueError) as exc:
             raise InvalidStateError(f"Not a money amount: {self.amount!r}") from exc
         if quantised < 0:

@@ -178,6 +178,11 @@ class Database:
         conn.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
         row = conn.execute("SELECT version FROM schema_version").fetchone()
         current = int(row["version"]) if row else self._detect_legacy_version()
+        if current < 0:
+            # Brand-new file: create the current schema and skip the upgrades.
+            for statement in _CREATE_STATEMENTS:
+                conn.execute(statement)
+            current = SCHEMA_VERSION
         if current < 1:
             for statement in _CREATE_STATEMENTS:
                 conn.execute(statement)

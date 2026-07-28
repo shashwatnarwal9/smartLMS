@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Error {{ code }} - Smart LMS{% endblock %}
+
+{% block content %}
+<div class="no-results">
+    <h2>{{ code }}</h2>
+    <p>{{ message }}</p>
+    <a href="{{ url_for('public.index') }}" class="btn btn-primary">Back to safety</a>
+</div>
+{% endblock %}

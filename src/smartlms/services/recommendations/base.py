@@ -27,9 +27,9 @@ class RecommendationStrategy(ABC):
 
     @staticmethod
     def _candidates(member: Member, books: list[Book]) -> list[Book]:
-        """Available titles the member does not already have out."""
-        on_loan = set(member.borrowed_books)
-        return [b for b in books if b.is_available() and b.id not in on_loan]
+        """Available titles the member has neither out nor already read."""
+        seen = set(member.borrowed_books) | set(member.borrow_history)
+        return [b for b in books if b.is_available() and b.id not in seen]
 
     def __repr__(self) -> str:
         """Unambiguous developer-facing representation."""

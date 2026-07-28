@@ -328,9 +328,13 @@ class Member(User):
     ) -> None:
         super().__init__(user_id=user_id, name=name, email=email, **kwargs)
         self._membership_type = membership_type
-        self.__fine_balance = fine_balance or Money.zero()
+        # `is None`, never `or`: Money defines __bool__ and BorrowingRecord
+        # defines __len__, so a zero balance and an empty record are both
+        # falsy. `record or BorrowingRecord()` threw away a member's history
+        # every time they had no books out.
+        self.__fine_balance = fine_balance if fine_balance is not None else Money.zero()
         # Composition: the record is created here and dies with this member.
-        self._record = borrowing_record or BorrowingRecord()
+        self._record = borrowing_record if borrowing_record is not None else BorrowingRecord()
         self._favourite_genres: list[str] = list(favourite_genres or [])
         type(self).total_members_created += 1
 
@@ -499,7 +503,7 @@ class AuditableMixin:
 
     def __init__(self, audit_log: AuditLog | None = None, **kwargs: Any) -> None:
         super().__init__(**kwargs)
-        self._audit_log = audit_log or AuditLog()
+        self._audit_log = audit_log if audit_log is not None else AuditLog()
 
     @property
     def audit_log(self) -> AuditLog:

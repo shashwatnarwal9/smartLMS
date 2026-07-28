@@ -318,9 +318,18 @@ def seed(app: SmartLMS, *, force: bool = False) -> dict[str, str]:
         *[(uid, name, email, kind, False) for uid, name, email, kind in SAMPLE_MEMBERS],
     ]
     for user_id, name, email, kind, is_staff in accounts:
-        if app.uow.users.get(user_id) is not None and not force:
+        existing = app.uow.users.get(user_id)
+        if existing is not None and not force:
             continue
         password = secrets.token_urlsafe(12)
+        if existing is not None:
+            # force=True: keep the account, give it a fresh throwaway password.
+            existing.password = password
+            existing.require_password_change()
+            with app.uow:
+                app.uow.users.save(existing)
+            created[user_id] = password
+            continue
         user: User = (
             app.auth.register_librarian(
                 user_id, name, email, password, employee_id="EMP001", head=True
