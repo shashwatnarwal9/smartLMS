@@ -63,19 +63,19 @@ class Money:
         return cls(Decimal("0.00"))
 
     # --- operator overloading -----------------------------------------------------
-    def __add__(self, other: Money) -> Money:
+    def __add__(self, other: object) -> Money:
         """Add two values of this type."""
         if not isinstance(other, Money):
             return NotImplemented
         return Money(self.amount + other.amount)
 
-    def __sub__(self, other: Money) -> Money:
+    def __sub__(self, other: object) -> Money:
         """Subtract two values of this type."""
         if not isinstance(other, Money):
             return NotImplemented
         return Money(self.amount - other.amount)  # __post_init__ rejects negatives
 
-    def __lt__(self, other: Money) -> bool:
+    def __lt__(self, other: object) -> bool:
         """Ordering comparison."""
         if not isinstance(other, Money):
             return NotImplemented

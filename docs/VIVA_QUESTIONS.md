@@ -2,7 +2,7 @@
 
 ## 1. Explain the OOP principles implemented in your project.
 
-**Answer**: 
+**Answer**:
 - **Abstraction**: Implemented through abstract base classes like `User` and `Transaction` which cannot be instantiated directly but define the structure for subclasses.
 - **Inheritance**: `Member` and `Librarian` inherit from `User`; `IssueTransaction` and `ReturnTransaction` inherit from `Transaction`.
 - **Polymorphism**: Different transaction types override `execute()` and `get_transaction_type()` methods. The recommendation engine uses multiple strategies that implement the same interface.
@@ -12,7 +12,7 @@
 
 ## 2. How many classes are in your project? List them.
 
-**Answer**: 
+**Answer**:
 The project has exactly 17 classes:
 1. User (Abstract)
 2. Member
@@ -363,4 +363,3 @@ For production use with high concurrency, the system could be upgraded to:
 - Connection pooling
 - Optimistic locking
 - Queue system for transactions
-

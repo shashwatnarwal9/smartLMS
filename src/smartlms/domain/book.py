@@ -358,7 +358,7 @@ class Book(Entity):
         """Hash consistent with __eq__."""
         return hash(self._isbn)
 
-    def __lt__(self, other: Book) -> bool:
+    def __lt__(self, other: object) -> bool:
         """Ordering comparison."""
         if not isinstance(other, Book):
             return NotImplemented
